@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Rosco</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#0a2a6b;--azul2:#123f9e;--turq:#19c8d8;--naranja:#ff9f1a;--verde:#22c55e;--rojo:#ef4444;--letra:#2f6df6}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;color:#fff;min-height:100vh;
+background:radial-gradient(ellipse at 50% -10%,#2b6cff 0%,#123f9e 35%,#0a2a6b 65%,#05173d 100%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;
+background:radial-gradient(circle at 15% 20%,rgba(255,255,255,.20) 0 6px,transparent 7px),
+radial-gradient(circle at 85% 15%,rgba(255,255,255,.18) 0 5px,transparent 6px),
+radial-gradient(circle at 70% 85%,rgba(25,200,216,.25) 0 8px,transparent 9px),
+radial-gradient(circle at 25% 90%,rgba(255,159,26,.22) 0 7px,transparent 8px),
+repeating-linear-gradient(115deg,transparent 0 90px,rgba(255,255,255,.035) 90px 92px)}
+.wrap{position:relative;max-width:1500px;margin:0 auto;padding:14px}
+h1{text-align:center;font-size:clamp(30px,5vw,58px);letter-spacing:3px;text-shadow:0 0 22px #19c8d8,0 3px 0 #05173d}
+h1 .o{color:var(--naranja)}
+.sub{text-align:center;opacity:.9;margin:4px 0 14px;font-size:clamp(14px,2vw,19px)}
+.card{background:rgba(5,23,61,.72);border:2px solid rgba(25,200,216,.55);border-radius:20px;
+padding:20px;box-shadow:0 0 34px rgba(25,200,216,.35);max-width:760px;margin:0 auto}
+.card h2{margin-bottom:12px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin:12px 0}
+label{font-size:17px}
+input[type=text],input[type=number],select{font-size:18px;padding:10px 12px;border-radius:10px;border:2px solid #2f6df6;background:#fff;color:#0a2a6b}
+input[type=text]{width:190px}input[type=number]{width:100px}
+button{font-size:18px;font-weight:700;border:0;border-radius:12px;padding:12px 20px;cursor:pointer;color:#fff;
+background:linear-gradient(180deg,#2f6df6,#123f9e);box-shadow:0 4px 0 #05173d}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #05173d}
+button:disabled{opacity:.45;cursor:default}
+.btn-big{font-size:clamp(22px,3vw,30px);padding:14px 42px;background:linear-gradient(180deg,#ffb340,#f07d00)}
+.btn-verde{background:linear-gradient(180deg,#34d399,#15803d)}
+.btn-rojo{background:linear-gradient(180deg,#f87171,#b91c1c)}
+.btn-naranja{background:linear-gradient(180deg,#ffb340,#f07d00)}
+.seg button{opacity:.55}.seg button.sel{opacity:1;outline:3px solid #fff}
+.chk{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.10);padding:10px 14px;border-radius:12px}
+.chk input{width:22px;height:22px}
+.hidden{display:none!important}
+/* Juego */
+#panels{display:flex;gap:16px;justify-content:center;align-items:stretch;flex-wrap:wrap}
+.panel{flex:1 1 340px;max-width:640px;border-radius:22px;padding:14px 10px 10px;text-align:center;
+background:rgba(5,23,61,.65);border:4px solid #555;transition:.3s}
+.panel.p0{border-color:var(--turq);box-shadow:0 0 26px rgba(25,200,216,.45)}
+.panel.p1{border-color:var(--naranja);box-shadow:0 0 26px rgba(255,159,26,.45)}
+.panel.activo{transform:scale(1.015);background:rgba(10,42,107,.9)}
+.panel.inactivo{opacity:.72}
+.pname{font-size:clamp(22px,3.4vw,36px);font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.rosco{position:relative;width:min(88vw,470px);aspect-ratio:1;margin:8px auto}
+.letra{position:absolute;width:11.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(15px,3.2vw,27px);
+background:radial-gradient(circle at 35% 30%,#6ea8ff,var(--letra) 65%,#123f9e);border:2px solid rgba(255,255,255,.75);
+box-shadow:0 0 10px rgba(47,109,246,.8);transition:.25s}
+.letra.ok{background:radial-gradient(circle at 35% 30%,#86efac,var(--verde) 65%,#15803d);box-shadow:0 0 12px rgba(34,197,94,.9)}
+.letra.mal{background:radial-gradient(circle at 35% 30%,#fca5a5,var(--rojo) 65%,#991b1b);box-shadow:0 0 12px rgba(239,68,68,.9)}
+.letra.actual{outline:4px solid #fff;box-shadow:0 0 26px #fff,0 0 40px var(--naranja);transform:translate(-50%,-50%) scale(1.28);z-index:3}
+.centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58%;aspect-ratio:1;border-radius:50%;
+background:radial-gradient(circle at 50% 35%,#1d55c4,#0a2a6b 75%);border:3px solid rgba(255,255,255,.5);
+display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.centro video,.centro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.centro .stats{position:relative;z-index:2;background:rgba(5,23,61,.78);border-radius:16px;padding:6px 14px}
+.tiempo{font-size:clamp(34px,6vw,58px);font-weight:900;line-height:1;text-shadow:0 0 14px #19c8d8}
+.tiempo.poco{color:#fca5a5;animation:parpadeo .5s infinite alternate}
+@keyframes parpadeo{from{opacity:1}to{opacity:.45}}
+.marcador{font-size:clamp(16px,2.6vw,24px);font-weight:700}
+.marcador .a{color:#4ade80}.marcador .f{color:#f87171}
+.cam{position:relative;z-index:2;margin-top:6px;font-size:14px;padding:7px 12px}
+.cammsg{font-size:13px;min-height:16px;opacity:.95;padding:0 8px}
+#pregunta{max-width:1100px;margin:16px auto 10px;text-align:center;font-size:clamp(21px,3.6vw,38px);font-weight:700;
+background:rgba(5,23,61,.78);border:2px solid rgba(255,255,255,.35);border-radius:18px;padding:16px 20px;min-height:84px;
+display:flex;align-items:center;justify-content:center}
+#mensaje{text-align:center;font-size:clamp(18px,3vw,28px);font-weight:800;min-height:36px;text-shadow:0 2px 8px #000}
+#controles{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:8px 0 4px}
+#respuesta{font-size:clamp(20px,3vw,28px);padding:12px 16px;width:min(90vw,430px);text-align:center}
+#herramientas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#herramientas button{font-size:16px;padding:9px 16px}
+#vozAviso{text-align:center;color:#fde047;font-weight:700;margin-top:8px;min-height:20px}
+#micEstado{max-width:1100px;margin:12px auto 0;text-align:center;font-size:clamp(20px,3.4vw,34px);font-weight:900;
+background:rgba(5,23,61,.82);border:3px solid var(--turq);border-radius:18px;padding:14px 18px;min-height:66px;
+display:flex;align-items:center;justify-content:center;text-shadow:0 2px 8px #000}
+#micEstado.escuchando{border-color:#4ade80;box-shadow:0 0 24px rgba(74,222,128,.65);animation:parpadeo .7s infinite alternate}
+#micEstado.apagado{opacity:.75;border-color:rgba(255,255,255,.35)}
+/* Final */
+#final .card{max-width:1100px}
+#ganador{text-align:center;font-size:clamp(26px,4.5vw,46px);font-weight:900;margin:8px 0}
+#bote{text-align:center;font-size:clamp(22px,4vw,40px);color:#fde047;font-weight:900;animation:parpadeo .4s infinite alternate}
+.resumen{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.resumen .col{flex:1 1 300px;max-width:500px;background:rgba(255,255,255,.07);border-radius:14px;padding:14px}
+.resumen h3{text-align:center;margin-bottom:8px;font-size:22px}
+.resumen li{list-style:none;padding:3px 6px;font-size:16px;border-bottom:1px solid rgba(255,255,255,.12)}
+.resumen .ok{color:#4ade80}.resumen .mal{color:#f87171}.resumen .pend{opacity:.75}
+.confeti{position:fixed;top:-14px;width:11px;height:16px;z-index:50;pointer-events:none;animation:cae linear forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(720deg)}}
+@media(max-width:760px){.panel{flex-basis:96vw}.rosco{width:min(92vw,430px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>EL <span class="o">ROSCO</span></h1>
+<p class="sub">El juego de las 25 letras</p>
+
+<section id="setup" class="card">
+<h2>Preparar la partida</h2>
+<div class="row seg" id="numJugadores">
+<button type="button" data-n="1">1 jugador</button>
+<button type="button" data-n="2" class="sel">2 jugadores</button>
+</div>
+<div class="row">
+<label>Jugador 1 <input type="text" id="nombre0" value="Fran" maxlength="20"></label>
+<label id="lblNombre1">Jugador 2 <input type="text" id="nombre1" value="Agente Smith" maxlength="20"></label>
+</div>
+<div class="row">
+<label>Tiempo por jugador (segundos)
+<input type="number" id="tiempo" value="150" min="30" max="600" step="10"></label>
+</div>
+<div class="row">
+<label class="chk"><input type="checkbox" id="modoPresentador"> Modo presentador (botones Correcto / Incorrecto)</label>
+<label class="chk" id="lblSmith"><input type="checkbox" id="smithSolo" checked> Smith juega solo (responde automáticamente)</label>
+<label class="chk"><input type="checkbox" id="vozOn" checked> Voz que lee las preguntas</label>
+<label class="chk"><input type="checkbox" id="micOn" checked> 🎤 Responder hablando (micrófono automático)</label>
+</div>
+<div class="row"><button type="button" class="btn-big" id="empezar">▶ Empezar</button></div>
+<p style="text-align:center;opacity:.9">Acierta y sigues. Fallas o dices «Pasapalabra» y pasa el turno.<br>
+Di tu respuesta en voz alta o escribe y pulsa Enter. Di «Pasapalabra» o pulsa espacio con la casilla vacía.</p>
+</section>
+
+<section id="juego" class="hidden">
+<div id="panels"></div>
+<div id="mensaje" aria-live="polite"></div>
+<div id="micEstado" role="status" aria-live="polite">🎤 Micrófono preparado</div>
+<div id="pregunta">…</div>
+<div id="controles">
+<input type="text" id="respuesta" placeholder="Tu respuesta…" autocomplete="off" autocapitalize="off">
+<button type="button" id="btnResponder" class="btn-verde">Responder</button>
+<button type="button" id="btnCorrecto" class="btn-verde hidden">✔ Correcto</button>
+<button type="button" id="btnIncorrecto" class="btn-rojo hidden">✘ Incorrecto</button>
+<button type="button" id="btnPasa" class="btn-naranja">Pasapalabra</button>
+</div>
+<div id="herramientas">
+<button type="button" id="btnPausa">⏸ Pausa</button>
+<button type="button" id="btnVoz">🔊 Voz: sí</button>
+<button type="button" id="btnMic">🎤 Micrófono: sí</button>
+<button type="button" id="btnSalir">Salir</button>
+</div>
+<div id="vozAviso" role="status"></div>
+</section>
+
+<section id="final" class="hidden">
+<div class="card">
+<div id="ganador"></div>
+<div id="bote" class="hidden">🏆 ¡BOTE! ¡Las 25 letras! 🏆</div>
+<div class="resumen" id="resumen"></div>
+<div class="row"><button type="button" class="btn-big" id="otraVez">Jugar otra vez</button></div>
+</div>
+</section>
+</div>
+<script>
+"use strict";
+var LETRAS=["A","B","C","D","E","F","G","H","I","J","L","M","N","Ñ","O","P","Q","R","S","T","U","V","X","Y","Z"];
+/* Cada rosco: [definición, respuesta] en el orden de LETRAS */
+var ROSCOS=[
+[["Vehículo que vuela por el cielo","avión"],["Embarcación pequeña que va por el agua","barco"],
+["Animal con pinzas que anda de lado","cangrejo"],["Día de la semana después del sábado","domingo"],
+["País donde está Zaragoza","España"],["Deporte del balón y los goles","fútbol"],
+["Animal doméstico que maúlla","gato"],["Lo pone la gallina","huevo"],
+["Estación fría del año","invierno"],["Animal de cuello muy largo","jirafa"],
+["Satélite natural de la Tierra","luna"],["Fruta roja o verde, la de Newton","manzana"],
+["Color del carbón","negro"],["Juguete con forma de oso que se abraza","muñeco"],
+["Metal amarillo y caro","oro"],["Deporte de raqueta y red baja, muy de moda","pádel"],
+["Alimento de leche que va bien con el vino","queso"],["Animal pequeño que come queso en los dibujos","ratón"],
+["Estrella que nos da luz y calor","sol"],["Construcción alta, como la de Pisa","torre"],
+["Fruta pequeña de la vid","uva"],["Montaña que echa lava","volcán"],
+["Vehículo con conductor que se para con la mano","taxi"],["Embarcación de recreo de lujo","yate"],
+["Ciudad aragonesa del Ebro","Zaragoza"]],
+[["Animal que rebuzna, primo del caballo","asno"],["Instrumento de percusión que se toca con baquetas","batería"],
+["Casa pequeña de campo, de madera","cabaña"],["Animal marino inteligente que salta fuera del agua","delfín"],
+["Animal con trompa y grandes orejas","elefante"],["Luz que guía a los barcos en la costa","faro"],
+["Instrumento de seis cuerdas","guitarra"],["Insecto que trabaja en el hormiguero","hormiga"],
+["Tierra rodeada de agua por todas partes","isla"],["Pata curada del cerdo, típica de España","jamón"],
+["Sirve para escribir y se puede borrar","lápiz"],["Insecto de colores que antes fue oruga","mariposa"],
+["Agua helada que cae en copos blancos","nieve"],
+["Animal de ocho patas que teje telarañas","araña"],["Órgano con el que vemos","ojo"],
+["Ave que no vuela y vive en el hielo","pingüino"],["Número que va después del catorce","quince"],
+["Corriente de agua que va al mar","río"],["Animal largo que se arrastra y no tiene patas","serpiente"],
+["Fruta roja de la ensalada, aunque se usa como verdura","tomate"],["Parte dura del extremo del dedo","uña"],
+["Instrumento de cuerda que se toca con arco","violín"],["Prueba que se hace en el colegio","examen"],
+["Alimento de leche que se come con cuchara","yogur"],["Animal astuto de pelaje rojizo","zorro"]],
+[["Insecto que hace la miel","abeja"],["Vehículo de dos ruedas a pedales","bicicleta"],
+["Fortaleza medieval con torres","castillo"],["Médico de los dientes","dentista"],
+["Brilla en el cielo por la noche","estrella"],["Parte de colores de una planta","flor"],
+["Flor amarilla que sigue al sol","girasol"],["Aeronave con hélice arriba que despega en vertical","helicóptero"],
+["Objeto que atrae el hierro","imán"],["Terreno con plantas y flores junto a la casa","jardín"],
+["Rey de la selva","león"],["Elevación grande del terreno","montaña"],
+["Fruta cítrica de color naranja","naranja"],["El día después de hoy","mañana"],
+["Gran masa de agua salada, como el Atlántico","océano"],["Construcción para cruzar un río","puente"],
+["Puesto donde venden periódicos y revistas","quiosco"],["Aparato que marca la hora","reloj"],
+["Fruta grande, verde por fuera y roja por dentro","sandía"],["Animal lento con caparazón","tortuga"],
+["Caballo fantástico con un cuerno","unicornio"],["Tela que empuja el viento en un barco","vela"],
+["Instrumento de láminas que se golpean con baquetas","xilófono"],["Parte amarilla del huevo","yema"],
+["Calzado que cubre el pie","zapato"]],
+[["Arco de colores que sale tras la lluvia","arcoíris"],["Animal más grande del océano","ballena"],
+["Dulce hecho con cacao","chocolate"],["Reptil gigante extinguido hace millones de años","dinosaurio"],
+["Sirve para subir de un piso a otro peldaño a peldaño","escalera"],["Fruta roja pequeña con pepitas por fuera","fresa"],
+["Simio grande y fuerte de la selva africana","gorila"],["Lugar donde curan a los enfermos","hospital"],
+["Templo cristiano","iglesia"],["Persona que dicta sentencia en un juicio","juez"],
+["Conjunto de hojas encuadernadas para leer","libro"],["Mamífero que vuela de noche","murciélago"],
+["Masa blanca que flota en el cielo","nube"],["Trozo de tela para sonarse la nariz","pañuelo"],
+["Parte del cuerpo con la que oímos","oreja"],["Marinero ladrón de los mares","pirata"],
+["Lesión de la piel causada por el fuego o el sol","quemadura"],["Animal verde que salta y croa","rana"],
+["Aparato de luces que regula el tráfico","semáforo"],["Vehículo que va por raíles","tren"],
+["Todo lo que existe: galaxias, estrellas y planetas","universo"],["Abertura de la pared por donde entra la luz","ventana"],
+["Gas del aire que necesitamos para respirar","oxígeno"],["Bloque de metal sobre el que golpea el herrero","yunque"],
+["Hortaliza naranja que les gusta a los conejos","zanahoria"]]
+];
+
+var $=function(id){return document.getElementById(id)};
+function normalizar(s){return (s||"").toString().trim().toLowerCase()
+ .replace(/ñ/g,"\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ .replace(/\u0001/g,"ñ").replace(/\s+/g," ")}
+function prefijo(letra,respuesta){
+ return normalizar(respuesta).charAt(0)===normalizar(letra)?"Empieza por "+letra+": ":"Contiene la "+letra+": "}
+/* Sonidos generados */
+var audioCtx=null;
+function tono(f,dur,tipo,vol,cuando){try{
+ if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC()}
+ if(audioCtx.state==="suspended")audioCtx.resume();
+ var t=audioCtx.currentTime+(cuando||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=tipo||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.18,t);
+ g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(audioCtx.destination);
+ o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function sonido(tipo){
+ if(tipo==="ok"){tono(660,.14,"sine",.2,0);tono(880,.2,"sine",.2,.12)}
+ else if(tipo==="mal"){tono(220,.3,"sawtooth",.12,0);tono(165,.35,"sawtooth",.12,.16)}
+ else if(tipo==="pasa"){tono(520,.12,"triangle",.18,0);tono(390,.16,"triangle",.18,.11)}
+ else if(tipo==="tic"){tono(1050,.07,"square",.07,0)}
+ else if(tipo==="fin"){tono(523,.2,"sine",.2,0);tono(659,.2,"sine",.2,.18);tono(784,.35,"sine",.2,.36)}}
+/* Voz presentadora: cola de frases cortas, sin cancel() antes de hablar
+   (cancelar y hablar en el mismo instante hace que Chrome se coma la locución). */
+var vozActiva=true,vozCola=[],vozHablando=false,vozWatchdog=null,vocesCache=[];
+function vozDisponible(){return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"}
+function cargarVoces(){try{vocesCache=window.speechSynthesis.getVoices()||[]}catch(e){}}
+function avisoVoz(){
+ var el=$("vozAviso");if(!el)return;
+ el.textContent=vozDisponible()?"":"⚠ Este navegador no tiene voz (speechSynthesis). El juego sigue: lee las preguntas en pantalla."}
+function desbloquearVoz(){ /* llamar desde el gesto de pulsar Empezar */
+ if(!vozDisponible()){avisoVoz();return}
+ try{window.speechSynthesis.resume()}catch(e){}
+ cargarVoces();avisoVoz()}
+if(vozDisponible()){
+ cargarVoces();
+ try{window.speechSynthesis.addEventListener("voiceschanged",cargarVoces)}catch(e){
+  try{window.speechSynthesis.onvoiceschanged=cargarVoces}catch(e2){}}}
+function vozEspanola(femenina){try{
+ var todas=vocesCache.length?vocesCache:window.speechSynthesis.getVoices();
+ var vs=todas.filter(function(v){return /^es/i.test(v.lang)});
+ if(!vs.length)return null;
+ var fem=/elena|luc[ií]a|laura|m[oó]nica|paulina|helena|female|mujer/i;
+ var masc=/pablo|jorge|diego|carlos|male|hombre/i;
+ for(var i=0;i<vs.length;i++){if(femenina?fem.test(vs[i].name):masc.test(vs[i].name))return vs[i]}
+ return vs[0]}catch(e){return null}}
+function partirFrases(texto){
+ var partes=(texto||"").match(/[^.!?]+[.!?]?/g)||[];
+ return partes.map(function(p){return p.trim()}).filter(function(p){return p.length>0})}
+function hablar(texto,quien,alTerminar){ /* quien: "presentadora" | "smith" */
+ if(!vozActiva||!vozDisponible()){
+  if(alTerminar)setTimeout(alTerminar,450);return}
+ var frases=partirFrases(texto);
+ if(!frases.length){if(alTerminar)setTimeout(alTerminar,0);return}
+ frases.forEach(function(f,i){
+  vozCola.push({texto:f,quien:quien,cb:i===frases.length-1?alTerminar:null})});
+ procesarColaVoz()}
+function procesarColaVoz(){
+ if(vozHablando||!vozCola.length)return;
+ pararEscucha(true); /* que el micro no oiga a la presentadora ni a Smith */
+ var item=vozCola.shift();vozHablando=true;
+ var u=new SpeechSynthesisUtterance(item.texto);u.lang="es-ES";
+ if(item.quien==="smith"){u.voice=vozEspanola(false);u.pitch=.55;u.rate=1.15}
+ else{u.voice=vozEspanola(true);u.pitch=1.15;u.rate=1.35}
+ var hecho=false;
+ function fin(){if(hecho)return;hecho=true;clearTimeout(vozWatchdog);
+  vozHablando=false;if(item.cb)item.cb();procesarColaVoz();
+  if(!vozHablando&&!vozCola.length)intentarEscuchar()}
+ u.onend=fin;u.onerror=fin;
+ /* Si onend no llega (navegadores que cortan locuciones), seguir con la cola. */
+ vozWatchdog=setTimeout(fin,Math.max(1800,item.texto.length*85+1200));
+ try{window.speechSynthesis.resume()}catch(e){}
+ try{window.speechSynthesis.speak(u)}catch(e){fin()}}
+function pararVoz(){ /* solo al pausar, salir o quitar la voz */
+ pararEscucha(true);
+ vozCola=[];vozHablando=false;clearTimeout(vozWatchdog);
+ if(vozDisponible())try{window.speechSynthesis.cancel()}catch(e){}}
+
+
+/* Micrófono: respuesta por voz automática en el turno humano.
+   Solo escucha cuando nadie habla (presentadora/Smith), para no oírse a sí mismo. */
+var micActivo=true,micRec=null,micEscuchando=false,micQuiere=false,micPendiente=false,
+    micToken=0,micReinicio=null,micDenegado=false;
+function micDisponible(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function esTurnoHumano(){return !!(S&&!S.fin&&!S.pausa&&!(S.smithSolo&&S.turno===1&&S.jugadores.length===2))}
+function estadoMic(texto,clase){var el=$("micEstado");if(!el)return;
+ el.textContent=texto;el.className=clase||""}
+function avisoMic(texto){var el=$("vozAviso");if(el)el.textContent=texto||""}
+function limpiarVoz(s){return normalizar(s).replace(/[^a-zñ0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function contieneFrase(texto,frase){var t=" "+limpiarVoz(texto)+" ",f=" "+limpiarVoz(frase)+" ";
+ return f.trim().length>0&&t.indexOf(f)>=0}
+function crearReconocedor(){
+ if(micRec||!micDisponible())return micRec;
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ try{micRec=new SR()}catch(e){return null}
+ micRec.lang="es-ES";micRec.continuous=true;micRec.interimResults=true;micRec.maxAlternatives=3;
+ micRec.onstart=function(){micEscuchando=true;
+  if(micQuiere)estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")};
+ micRec.onresult=function(ev){procesarVozOida(ev)};
+ micRec.onerror=function(ev){
+  var err=ev&&ev.error?ev.error:"";
+  if(err==="not-allowed"||err==="service-not-allowed"){
+   micDenegado=true;micQuiere=false;micPendiente=false;
+   estadoMic("🎤 Micrófono sin permiso: puedes escribir tu respuesta","apagado");
+   avisoMic("⚠ Micrófono denegado. Permítelo en el candado del navegador (Chrome/Edge) o escribe la respuesta. El juego sigue.");}
+  /* no-speech / aborted / network: onend reiniciará si sigue tocando escuchar */};
+ micRec.onend=function(){micEscuchando=false;
+  if(micQuiere&&micActivo&&!micDenegado&&esTurnoHumano()&&!vozHablando&&!vozCola.length){
+   clearTimeout(micReinicio);micReinicio=setTimeout(intentarEscuchar,250)}};
+ return micRec}
+function intentarEscuchar(){
+ if(!micActivo||micDenegado||!micPendiente||!esTurnoHumano())return;
+ if(vozHablando||vozCola.length)return; /* esperar a que calle la presentadora */
+ if(!micDisponible()){
+  estadoMic("🎤 Este navegador no tiene micrófono de voz: escribe tu respuesta","apagado");
+  avisoMic("⚠ Reconocimiento de voz no disponible aquí. Prueba en Chrome o Edge, o escribe la respuesta. El juego sigue.");
+  micPendiente=false;return}
+ var rec=crearReconocedor();if(!rec)return;
+ micQuiere=true;
+ estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando");
+ if(!micEscuchando){try{rec.start()}catch(e){/* ya estaba arrancando */}}}
+function pararEscucha(mantenerPendiente){
+ micQuiere=false;if(!mantenerPendiente)micPendiente=false;
+ clearTimeout(micReinicio);
+ if(micRec&&micEscuchando){try{micRec.abort()}catch(e){try{micRec.stop()}catch(e2){}}}
+ micEscuchando=false}
+function procesarVozOida(ev){
+ if(!micQuiere||!esTurnoHumano()||vozHablando)return;
+ var token=micToken;
+ for(var i=ev.resultIndex;i<ev.results.length;i++){
+  var res=ev.results[i],esFinal=!!res.isFinal;
+  for(var a=0;a<res.length;a++){
+   var dicho=(res[a].transcript||"").trim();if(!dicho)continue;
+   estadoMic("🎤 Has dicho: «"+dicho+"»","escuchando");
+   var limpio=limpiarVoz(dicho);
+   if(limpio==="pasapalabra"||limpio==="pasa palabra"||contieneFrase(dicho,"pasapalabra")){
+    micToken++;pararEscucha(false);pasapalabra();return}
+   var j=S.jugadores[S.turno],correcta=j.rosco[j.actual][1];
+   if(contieneFrase(dicho,correcta)){
+    micToken++;pararEscucha(false);responder(correcta);return}
+   if(esFinal&&a===0&&limpio.length>0){
+    /* respuesta completa que no es la correcta: incorrecto y cambio de turno */
+    micToken++;pararEscucha(false);responder(dicho);return}
+   if(token!==micToken)return}}}
+function actualizarBotonMic(){var b=$("btnMic");if(b)b.textContent=micActivo?"🎤 Micrófono: sí":"🎤 Micrófono: no"}
+
+/* Estado */
+var S=null;
+function nuevoJugador(nombre,roscoIdx,tiempo){
+ return {nombre:nombre,rosco:ROSCOS[roscoIdx],estado:LETRAS.map(function(){return "pend"}),
+  actual:0,tiempo:tiempo,aciertos:0,fallos:0,terminado:false}}
+function preguntaActual(j){var q=j.rosco[j.actual];
+ return prefijo(LETRAS[j.actual],q[1])+q[0]}
+function siguientePendiente(j,desde){
+ for(var k=1;k<=25;k++){var i=(desde+k)%25;if(j.estado[i]==="pend")return i}return -1}
+function roscoResuelto(j){return j.estado.every(function(e){return e!=="pend"})}
+
+function crearPaneles(){
+ var cont=$("panels");cont.innerHTML="";
+ S.jugadores.forEach(function(j,pi){
+  var panel=document.createElement("div");panel.className="panel p"+pi;panel.id="panel"+pi;
+  var centroExtra="";
+  if(pi===0)centroExtra='<video id="camVideo" class="hidden" autoplay muted playsinline></video>';
+  else if(S.smithSolo||/smith/i.test(j.nombre))
+   centroExtra='<img alt="Agente Smith" src="data:image/svg+xml;utf8,'+encodeURIComponent(
+   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#123f9e"/>'+
+   '<circle cx="100" cy="78" r="42" fill="#f2c9a0"/><rect x="52" y="62" width="96" height="24" rx="8" fill="#111"/>'+
+   '<rect x="58" y="66" width="34" height="16" rx="5" fill="#000"/><rect x="108" y="66" width="34" height="16" rx="5" fill="#000"/>'+
+   '<path d="M40 200 L62 132 L100 150 L138 132 L160 200 Z" fill="#1a1a1a"/><path d="M88 140 L100 200 L112 140 L100 152 Z" fill="#fff"/>'+
+   '<path d="M96 152 L104 152 L102 196 L98 196 Z" fill="#111"/></svg>')+'">';
+  var letras="";
+  LETRAS.forEach(function(L,i){
+   var ang=(i/25)*2*Math.PI,x=50+45.5*Math.sin(ang),y=50-45.5*Math.cos(ang);
+   letras+='<div class="letra" id="letra'+pi+"_"+i+'" style="left:'+x+"%;top:"+y+'%">'+L+"</div>"});
+  panel.innerHTML='<div class="pname">'+j.nombre+'</div><div class="rosco">'+letras+
+   '<div class="centro">'+centroExtra+'<div class="stats"><div class="tiempo" id="tiempo'+pi+'">'+
+   Math.ceil(j.tiempo)+'</div><div class="marcador"><span class="a">✔ <span id="ac'+pi+'">0</span></span> · '+
+   '<span class="f">✘ <span id="fa'+pi+'">0</span></span></div></div>'+
+   (pi===0?'<button type="button" class="cam" id="btnCam">📷 Activar mi cámara</button>':"")+
+   '</div></div>'+(pi===0?'<div class="cammsg" id="camMsg"></div>':"");
+  cont.appendChild(panel)});
+ if($("btnCam"))$("btnCam").addEventListener("click",activarCamara);
+}
+function activarCamara(){
+ var msg=$("camMsg"),btn=$("btnCam");
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  msg.textContent="Este navegador no deja usar la cámara aquí. Prueba abriendo el archivo en Chrome o Edge. El juego sigue igual.";return}
+ msg.textContent="Pidiendo permiso de cámara…";
+ navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false})
+ .catch(function(){return navigator.mediaDevices.getUserMedia({video:true,audio:false})})
+ .then(function(stream){var v=$("camVideo");v.srcObject=stream;v.classList.remove("hidden");
+   btn.classList.add("hidden");msg.textContent=""})
+ .catch(function(e){var t="No se pudo activar la cámara. ";
+   if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))
+    t+="Permite la cámara en el candado del navegador y vuelve a intentarlo.";
+   else if(e&&e.name==="NotFoundError")t+="No se encuentra ninguna cámara.";
+   else if(e&&e.name==="NotReadableError")t+="La cámara está ocupada por otra aplicación.";
+   else t+="Prueba abriendo el archivo en Chrome o Edge.";
+   msg.textContent=t+" El juego sigue igual."});
+}
+function pintar(){
+ S.jugadores.forEach(function(j,pi){
+  $("panel"+pi).className="panel p"+pi+((S.turno===pi&&!S.fin)?" activo":" inactivo");
+  var t=$("tiempo"+pi);t.textContent=Math.max(0,Math.ceil(j.tiempo));
+  t.className="tiempo"+(j.tiempo<=10&&j.tiempo>0&&S.turno===pi?" poco":"");
+  $("ac"+pi).textContent=j.aciertos;$("fa"+pi).textContent=j.fallos;
+  LETRAS.forEach(function(L,i){var el=$("letra"+pi+"_"+i);
+   el.className="letra"+(j.estado[i]==="ok"?" ok":j.estado[i]==="mal"?" mal":"")+
+    ((S.turno===pi&&j.actual===i&&!S.fin&&!j.terminado)?" actual":"")})});
+ var smithTurno=S.smithSolo&&S.turno===1&&S.jugadores.length===2;
+ $("respuesta").disabled=smithTurno||S.pausa||S.fin;
+ $("btnResponder").disabled=smithTurno||S.pausa||S.fin;
+ $("btnPasa").disabled=smithTurno||S.pausa||S.fin;
+ $("btnCorrecto").disabled=smithTurno||S.pausa||S.fin;
+ $("btnIncorrecto").disabled=smithTurno||S.pausa||S.fin;
+}
+function anunciarPregunta(prefijoVoz){
+ var j=S.jugadores[S.turno],p=preguntaActual(j);
+ micToken++;pararEscucha(false);
+ $("pregunta").textContent=(S.jugadores.length===2?j.nombre+" · ":"")+p;
+ var turnoSmith=S.smithSolo&&S.turno===1&&S.jugadores.length===2;
+ micPendiente=micActivo&&!turnoSmith;
+ if(turnoSmith)estadoMic("🎤 Turno de Agente Smith…","apagado");
+ else if(micActivo)estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando");
+ else estadoMic("🎤 Micrófono apagado: escribe tu respuesta","apagado");
+ hablar((prefijoVoz?prefijoVoz+" ":"")+p,"presentadora",function(){
+  if(turnoSmith)programarSmith();else intentarEscuchar()});
+ pintar();
+ if(!turnoSmith&&!S.presentador){var r=$("respuesta");r.value="";try{r.focus()}catch(e){}}
+}
+function mensaje(t){$("mensaje").textContent=t||""}
+function cambiarTurno(prefijoVoz){
+ var otro=S.jugadores.length===2?1-S.turno:0;
+ if(S.jugadores.length===2&&!S.jugadores[otro].terminado){S.turno=otro}
+ anunciarPregunta(prefijoVoz)}
+function comprobarFinJugador(j){
+ if(j.aciertos===25||roscoResuelto(j)||j.tiempo<=0){j.terminado=true;j.tiempo=Math.max(0,j.tiempo);return true}
+ return false}
+function partidaAcabada(){return S.jugadores.every(function(j){return j.terminado})}
+function trasResolver(prefijoVoz,cambiaTurno){
+ var j=S.jugadores[S.turno];comprobarFinJugador(j);
+ if(partidaAcabada()){finalizar(prefijoVoz);return}
+ if(j.terminado){ /* el otro continúa */
+   if(S.jugadores.length===2){S.turno=1-S.turno;
+     prefijoVoz=(prefijoVoz?prefijoVoz+" ":"")+"Turno de "+S.jugadores[S.turno].nombre+"."}
+   anunciarPregunta(prefijoVoz);return}
+ if(cambiaTurno&&S.jugadores.length===2&&!S.jugadores[1-S.turno].terminado){
+   S.turno=1-S.turno;
+   prefijoVoz=(prefijoVoz?prefijoVoz+" ":"")+"Turno de "+S.jugadores[S.turno].nombre+".";
+   anunciarPregunta(prefijoVoz);return}
+ anunciarPregunta(prefijoVoz)}
+function avanzar(j){var n=siguientePendiente(j,j.actual);if(n>=0)j.actual=n}
+function responder(texto){
+ if(!S||S.fin||S.pausa)return;
+ pararEscucha(false);
+ var j=S.jugadores[S.turno],correcta=j.rosco[j.actual][1];
+ if(normalizar(texto)===normalizar(correcta)){
+  j.estado[j.actual]="ok";j.aciertos++;sonido("ok");mensaje("✔ ¡Correcto, "+j.nombre+"!");
+  avanzar(j);trasResolver("¡Correcto!",false);
+ }else{
+  j.estado[j.actual]="mal";j.fallos++;sonido("mal");
+  mensaje("✘ Incorrecto. Era «"+correcta+"».");
+  avanzar(j);trasResolver("Incorrecto. Era "+correcta+".",true)}}
+function pasapalabra(){
+ if(!S||S.fin||S.pausa)return;
+ pararEscucha(false);
+ var j=S.jugadores[S.turno];sonido("pasa");mensaje("Pasapalabra.");
+ avanzar(j);
+ if(S.jugadores.length===1){anunciarPregunta("Pasapalabra.");return}
+ trasResolver("Pasapalabra.",true)}
+/* Smith automático */
+var smithTimer=null;
+function programarSmith(){
+ clearTimeout(smithTimer);
+ smithTimer=setTimeout(function(){
+  if(!S||S.fin||S.pausa||S.turno!==1)return;
+  var j=S.jugadores[1],correcta=j.rosco[j.actual][1],r=Math.random();
+  if(r<0.70){hablar(correcta+".","smith",function(){if(S&&!S.fin&&S.turno===1)responder(correcta)})}
+  else if(r<0.85){hablar("Pasapalabra.","smith",function(){if(S&&!S.fin&&S.turno===1)pasapalabra()})}
+  else{hablar("No lo sé.","smith",function(){if(S&&!S.fin&&S.turno===1)responder("no lo sé")})}
+ },600+Math.random()*600)}
+/* Reloj */
+setInterval(function(){
+ if(!S||S.fin||S.pausa)return;
+ var j=S.jugadores[S.turno];if(j.terminado)return;
+ var antes=Math.ceil(j.tiempo);j.tiempo=Math.max(0,j.tiempo-0.1);
+ var ahora=Math.ceil(j.tiempo);
+ if(ahora!==antes&&ahora<=10&&ahora>0)sonido("tic");
+ if(j.tiempo<=0){j.terminado=true;sonido("mal");
+  mensaje("⏰ ¡Tiempo! "+j.nombre+" se queda sin tiempo.");
+  if(partidaAcabada()){finalizar("Se acabó el tiempo.");return}
+  if(S.jugadores.length===2)S.turno=1-S.turno;
+  anunciarPregunta("Se acabó el tiempo de "+j.nombre+". Turno de "+S.jugadores[S.turno].nombre+".");return}
+ pintar()},100);
+function finalizar(prefijoVoz){
+ S.fin=true;clearTimeout(smithTimer);pararEscucha(false);
+ estadoMic("🎤 Partida terminada","apagado");sonido("fin");pintar();
+ var js=S.jugadores,ganador=null,bote=js.filter(function(j){return j.aciertos===25});
+ if(js.length===1)ganador=js[0];
+ else if(js[0].aciertos!==js[1].aciertos)ganador=js[0].aciertos>js[1].aciertos?js[0]:js[1];
+ else if(js[0].fallos!==js[1].fallos)ganador=js[0].fallos<js[1].fallos?js[0]:js[1];
+ var texto;
+ if(bote.length)texto="🏆 ¡"+bote[0].nombre+" gana el bote con las 25 letras!";
+ else if(js.length===1)texto=js[0].nombre+": "+js[0].aciertos+" aciertos y "+js[0].fallos+" fallos.";
+ else if(ganador)texto="🏆 Gana "+ganador.nombre+" ("+ganador.aciertos+" aciertos, "+ganador.fallos+" fallos).";
+ else texto="🤝 ¡Empate! "+js[0].aciertos+" aciertos y "+js[0].fallos+" fallos cada uno.";
+ $("ganador").textContent=texto;
+ $("bote").classList.toggle("hidden",!bote.length);
+ var res=$("resumen");res.innerHTML="";
+ js.forEach(function(j){
+  var col=document.createElement("div");col.className="col";
+  var html="<h3>"+j.nombre+" — ✔ "+j.aciertos+" · ✘ "+j.fallos+"</h3><ul>";
+  LETRAS.forEach(function(L,i){var cls=j.estado[i]==="ok"?"ok":j.estado[i]==="mal"?"mal":"pend";
+   var marca=j.estado[i]==="ok"?"✔":j.estado[i]==="mal"?"✘":"·";
+   html+='<li class="'+cls+'">'+marca+" <b>"+L+"</b>: "+j.rosco[i][1]+"</li>"});
+  col.innerHTML=html+"</ul>";res.appendChild(col)});
+ $("juego").classList.add("hidden");$("final").classList.remove("hidden");
+ hablar((prefijoVoz?prefijoVoz+" ":"")+texto.replace(/[🏆🤝✔✘]/g,""),"presentadora");
+ if(bote.length)confeti()}
+function confeti(){
+ var colores=["#19c8d8","#ff9f1a","#22c55e","#ef4444","#fde047","#fff"];
+ for(var i=0;i<140;i++){var d=document.createElement("div");d.className="confeti";
+  d.style.left=Math.random()*100+"vw";d.style.background=colores[i%colores.length];
+  d.style.animationDuration=(2.2+Math.random()*2.4)+"s";d.style.animationDelay=(Math.random()*.8)+"s";
+  document.body.appendChild(d);
+  (function(el){setTimeout(function(){el.remove()},5600)})(d)}}
+/* Arranque */
+var numJug=2;
+document.querySelectorAll("#numJugadores button").forEach(function(b){
+ b.addEventListener("click",function(){numJug=parseInt(b.dataset.n,10);
+  document.querySelectorAll("#numJugadores button").forEach(function(x){x.classList.toggle("sel",x===b)});
+  $("lblNombre1").classList.toggle("hidden",numJug===1);
+  $("lblSmith").classList.toggle("hidden",numJug===1)})});
+function empezar(){
+ desbloquearVoz();
+ var tiempo=Math.max(10,parseInt($("tiempo").value,10)||150);
+ var n0=($("nombre0").value.trim()||"Jugador 1"),n1=($("nombre1").value.trim()||"Jugador 2");
+ var r0=Math.floor(Math.random()*ROSCOS.length),r1;
+ do{r1=Math.floor(Math.random()*ROSCOS.length)}while(r1===r0);
+ vozActiva=$("vozOn").checked;$("btnVoz").textContent=vozActiva?"🔊 Voz: sí":"🔇 Voz: no";
+ micActivo=$("micOn").checked;micDenegado=false;actualizarBotonMic();avisoMic("");
+ S={jugadores:[nuevoJugador(n0,r0,tiempo)],turno:0,fin:false,pausa:false,
+    presentador:$("modoPresentador").checked,
+    smithSolo:numJug===2&&$("smithSolo").checked};
+ if(numJug===2)S.jugadores.push(nuevoJugador(n1,r1,tiempo));
+ $("setup").classList.add("hidden");$("final").classList.add("hidden");
+ $("juego").classList.remove("hidden");
+ $("respuesta").classList.toggle("hidden",S.presentador);
+ $("btnResponder").classList.toggle("hidden",S.presentador);
+ $("btnCorrecto").classList.toggle("hidden",!S.presentador);
+ $("btnIncorrecto").classList.toggle("hidden",!S.presentador);
+ $("btnPausa").textContent="⏸ Pausa";mensaje("");
+ crearPaneles();anunciarPregunta("Empieza "+S.jugadores[0].nombre+".")}
+$("empezar").addEventListener("click",empezar);
+$("otraVez").addEventListener("click",function(){
+ $("final").classList.add("hidden");$("setup").classList.remove("hidden")});
+$("btnSalir").addEventListener("click",function(){
+ if(S)S.fin=true;clearTimeout(smithTimer);
+ pararEscucha(false);pararVoz();
+ $("juego").classList.add("hidden");$("setup").classList.remove("hidden")});
+$("btnResponder").addEventListener("click",function(){responder($("respuesta").value)});
+$("btnPasa").addEventListener("click",pasapalabra);
+$("btnCorrecto").addEventListener("click",function(){
+ if(S)responder(S.jugadores[S.turno].rosco[S.jugadores[S.turno].actual][1])});
+$("btnIncorrecto").addEventListener("click",function(){responder("\u0000incorrecto")});
+$("respuesta").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){e.preventDefault();responder($("respuesta").value)}
+ else if(e.key===" "&&$("respuesta").value.trim()===""){e.preventDefault();pasapalabra()}});
+$("btnPausa").addEventListener("click",function(){
+ if(!S||S.fin)return;S.pausa=!S.pausa;
+ $("btnPausa").textContent=S.pausa?"▶ Seguir":"⏸ Pausa";
+ mensaje(S.pausa?"⏸ Pausa":"");
+ if(S.pausa){pararEscucha(false);pararVoz();estadoMic("🎤 Pausa","apagado")}
+ clearTimeout(smithTimer);pintar();
+ if(!S.pausa)anunciarPregunta("")});
+$("btnVoz").addEventListener("click",function(){
+ vozActiva=!vozActiva;$("btnVoz").textContent=vozActiva?"🔊 Voz: sí":"🔇 Voz: no";
+ avisoVoz();
+ if(!vozActiva)pararVoz();
+ else if(S&&!S.fin&&!S.pausa&&!(S.smithSolo&&S.turno===1)){desbloquearVoz();anunciarPregunta("")}});
+$("btnMic").addEventListener("click",function(){
+ micActivo=!micActivo;actualizarBotonMic();
+ if(!micActivo){pararEscucha(false);estadoMic("🎤 Micrófono apagado: escribe tu respuesta","apagado")}
+ else{micDenegado=false;avisoMic("");
+  if(esTurnoHumano()&&!vozHablando&&!vozCola.length){micPendiente=true;intentarEscuchar()}
+  else if(esTurnoHumano()){micPendiente=true;estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")}}});
+window.__rosco={get S(){return S},ROSCOS:ROSCOS,LETRAS:LETRAS,normalizar:normalizar,
+ responder:responder,pasapalabra:pasapalabra,empezar:empezar,
+ get micEscuchando(){return micEscuchando},get micQuiere(){return micQuiere}};
+</script>
+</body>
+</html>
