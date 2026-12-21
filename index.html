@@ -121,7 +121,7 @@ display:flex;align-items:center;justify-content:center;text-shadow:0 2px 8px #00
 <label class="chk"><input type="checkbox" id="micOn" checked> 🎤 Responder hablando (micrófono automático)</label>
 </div>
 <div class="row"><button type="button" class="btn-big" id="empezar">▶ Empezar</button></div>
-<p style="text-align:center;opacity:.9">Acierta y sigues. Fallas o dices «Pasapalabra» y pasa el turno.<br>
+<p style="text-align:center;opacity:.9">🎤 El micrófono se permite una sola vez al empezar. Si Chrome sigue preguntando, toca el candado 🔒 de la barra de direcciones y pon <b>Micrófono: Permitir siempre</b>.<br>Acierta y sigues. Fallas o dices «Pasapalabra» y pasa el turno.<br>
 Di tu respuesta en voz alta o escribe y pulsa Enter. Di «Pasapalabra» o pulsa espacio con la casilla vacía.</p>
 </section>
 
@@ -144,6 +144,7 @@ Di tu respuesta en voz alta o escribe y pulsa Enter. Di «Pasapalabra» o pulsa 
 <button type="button" id="btnSalir">Salir</button>
 </div>
 <div id="vozAviso" role="status"></div>
+<div style="text-align:center;opacity:.85;font-size:14px;margin-top:6px">🎤 Si Chrome sigue pidiendo permiso, toca el candado 🔒 y pon <b>Micrófono: Permitir siempre</b>.</div>
 </section>
 
 <section id="final" class="hidden">
@@ -272,7 +273,7 @@ function hablar(texto,quien,alTerminar){ /* quien: "presentadora" | "smith" */
  procesarColaVoz()}
 function procesarColaVoz(){
  if(vozHablando||!vozCola.length)return;
- pararEscucha(true); /* que el micro no oiga a la presentadora ni a Smith */
+ /* el micro sigue abierto; sus resultados se ignoran mientras se habla */
  var item=vozCola.shift();vozHablando=true;
  var u=new SpeechSynthesisUtterance(item.texto);u.lang="es-ES";
  if(item.quien==="smith"){u.voice=vozEspanola(false);u.pitch=.55;u.rate=1.15}
@@ -286,8 +287,7 @@ function procesarColaVoz(){
  vozWatchdog=setTimeout(fin,Math.max(1800,item.texto.length*85+1200));
  try{window.speechSynthesis.resume()}catch(e){}
  try{window.speechSynthesis.speak(u)}catch(e){fin()}}
-function pararVoz(){ /* solo al pausar, salir o quitar la voz */
- pararEscucha(true);
+function pararVoz(){ /* solo al pausar, salir o quitar la voz; el micro sigue abierto */
  vozCola=[];vozHablando=false;clearTimeout(vozWatchdog);
  if(vozDisponible())try{window.speechSynthesis.cancel()}catch(e){}}
 
@@ -295,7 +295,8 @@ function pararVoz(){ /* solo al pausar, salir o quitar la voz */
 /* Micrófono: respuesta por voz automática en el turno humano.
    Solo escucha cuando nadie habla (presentadora/Smith), para no oírse a sí mismo. */
 var micActivo=true,micRec=null,micEscuchando=false,micQuiere=false,micPendiente=false,
-    micToken=0,micReinicio=null,micDenegado=false;
+    micToken=0,micReinicio=null,micDenegado=false,micStream=null,micSesion=false,
+    micArrancando=false,micPermisoPedido=false;
 function micDisponible(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
 function esTurnoHumano(){return !!(S&&!S.fin&&!S.pausa&&!(S.smithSolo&&S.turno===1&&S.jugadores.length===2))}
 function estadoMic(texto,clase){var el=$("micEstado");if(!el)return;
@@ -309,38 +310,58 @@ function crearReconocedor(){
  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  try{micRec=new SR()}catch(e){return null}
  micRec.lang="es-ES";micRec.continuous=true;micRec.interimResults=true;micRec.maxAlternatives=3;
- micRec.onstart=function(){micEscuchando=true;
-  if(micQuiere)estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")};
+ micRec.onstart=function(){micEscuchando=true;micArrancando=false;
+  if(micPendiente&&esTurnoHumano()&&!vozHablando)estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")};
  micRec.onresult=function(ev){procesarVozOida(ev)};
  micRec.onerror=function(ev){
   var err=ev&&ev.error?ev.error:"";
   if(err==="not-allowed"||err==="service-not-allowed"){
-   micDenegado=true;micQuiere=false;micPendiente=false;
+   micDenegado=true;micQuiere=false;micPendiente=false;micSesion=false;micArrancando=false;
    estadoMic("🎤 Micrófono sin permiso: puedes escribir tu respuesta","apagado");
    avisoMic("⚠ Micrófono denegado. Permítelo en el candado del navegador (Chrome/Edge) o escribe la respuesta. El juego sigue.");}
   /* no-speech / aborted / network: onend reiniciará si sigue tocando escuchar */};
- micRec.onend=function(){micEscuchando=false;
-  if(micQuiere&&micActivo&&!micDenegado&&esTurnoHumano()&&!vozHablando&&!vozCola.length){
-   clearTimeout(micReinicio);micReinicio=setTimeout(intentarEscuchar,250)}};
+ micRec.onend=function(){micEscuchando=false;micArrancando=false;
+  /* Si se corta solo, reanudar la misma sesión sin volver a pedir permiso. */
+  if(micSesion&&micActivo&&!micDenegado){
+   clearTimeout(micReinicio);micReinicio=setTimeout(arrancarReconocedor,300)}};
  return micRec}
-function intentarEscuchar(){
- if(!micActivo||micDenegado||!micPendiente||!esTurnoHumano())return;
- if(vozHablando||vozCola.length)return; /* esperar a que calle la presentadora */
+function arrancarReconocedor(){
+ if(!micSesion||!micActivo||micDenegado||micEscuchando||micArrancando)return;
  if(!micDisponible()){
   estadoMic("🎤 Este navegador no tiene micrófono de voz: escribe tu respuesta","apagado");
   avisoMic("⚠ Reconocimiento de voz no disponible aquí. Prueba en Chrome o Edge, o escribe la respuesta. El juego sigue.");
-  micPendiente=false;return}
+  micSesion=false;return}
  var rec=crearReconocedor();if(!rec)return;
- micQuiere=true;
- estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando");
- if(!micEscuchando){try{rec.start()}catch(e){/* ya estaba arrancando */}}}
-function pararEscucha(mantenerPendiente){
- micQuiere=false;if(!mantenerPendiente)micPendiente=false;
+ micArrancando=true;
+ try{rec.start()}catch(e){micArrancando=false/* ya estaba arrancando */}}
+function iniciarMicrofono(){ /* una sola vez por partida, al dar a Empezar */
+ if(!micActivo||micSesion)return;
+ micSesion=true;micQuiere=true;micDenegado=false;
+ if(!micDisponible()){arrancarReconocedor();return}
+ if(!micPermisoPedido&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+  micPermisoPedido=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+   micStream=stream; /* guardar abierto toda la partida */
+   if(micSesion)arrancarReconocedor();
+  }).catch(function(){
+   /* El reconocimiento pedirá el permiso; si también deniega, onerror lo marca. */
+   if(micSesion)arrancarReconocedor()});
+ }else arrancarReconocedor()}
+function detenerMicrofono(){ /* solo al acabar, salir o quitar el micrófono */
+ micSesion=false;micQuiere=false;micPendiente=false;micPermisoPedido=false;
  clearTimeout(micReinicio);
- if(micRec&&micEscuchando){try{micRec.abort()}catch(e){try{micRec.stop()}catch(e2){}}}
- micEscuchando=false}
+ if(micRec&&(micEscuchando||micArrancando)){try{micRec.abort()}catch(e){try{micRec.stop()}catch(e2){}}}
+ micEscuchando=false;micArrancando=false;
+ if(micStream){try{micStream.getTracks().forEach(function(t){t.stop()})}catch(e){}micStream=null}}
+function intentarEscuchar(){ /* ya no arranca nada: solo marca que toca oír la respuesta */
+ if(!micActivo||micDenegado||!micPendiente||!esTurnoHumano())return;
+ if(!micSesion)iniciarMicrofono();else arrancarReconocedor();
+ if(!vozHablando&&!vozCola.length)
+  estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")}
+function pararEscucha(mantenerPendiente){ /* NO detiene el micrófono: solo deja de aceptar respuestas */
+ if(!mantenerPendiente)micPendiente=false}
 function procesarVozOida(ev){
- if(!micQuiere||!esTurnoHumano()||vozHablando)return;
+ if(!micSesion||!micPendiente||!esTurnoHumano()||vozHablando||vozCola.length)return; /* ignorar sin cerrar el micro */
  var token=micToken;
  for(var i=ev.resultIndex;i<ev.results.length;i++){
   var res=ev.results[i],esFinal=!!res.isFinal;
@@ -508,7 +529,7 @@ setInterval(function(){
   anunciarPregunta("Se acabó el tiempo de "+j.nombre+". Turno de "+S.jugadores[S.turno].nombre+".");return}
  pintar()},100);
 function finalizar(prefijoVoz){
- S.fin=true;clearTimeout(smithTimer);pararEscucha(false);
+ S.fin=true;clearTimeout(smithTimer);detenerMicrofono();
  estadoMic("🎤 Partida terminada","apagado");sonido("fin");pintar();
  var js=S.jugadores,ganador=null,bote=js.filter(function(j){return j.aciertos===25});
  if(js.length===1)ganador=js[0];
@@ -565,13 +586,13 @@ function empezar(){
  $("btnCorrecto").classList.toggle("hidden",!S.presentador);
  $("btnIncorrecto").classList.toggle("hidden",!S.presentador);
  $("btnPausa").textContent="⏸ Pausa";mensaje("");
- crearPaneles();anunciarPregunta("Empieza "+S.jugadores[0].nombre+".")}
+ crearPaneles();iniciarMicrofono();anunciarPregunta("Empieza "+S.jugadores[0].nombre+".")}
 $("empezar").addEventListener("click",empezar);
 $("otraVez").addEventListener("click",function(){
  $("final").classList.add("hidden");$("setup").classList.remove("hidden")});
 $("btnSalir").addEventListener("click",function(){
  if(S)S.fin=true;clearTimeout(smithTimer);
- pararEscucha(false);pararVoz();
+ detenerMicrofono();pararVoz();
  $("juego").classList.add("hidden");$("setup").classList.remove("hidden")});
 $("btnResponder").addEventListener("click",function(){responder($("respuesta").value)});
 $("btnPasa").addEventListener("click",pasapalabra);
@@ -585,7 +606,7 @@ $("btnPausa").addEventListener("click",function(){
  if(!S||S.fin)return;S.pausa=!S.pausa;
  $("btnPausa").textContent=S.pausa?"▶ Seguir":"⏸ Pausa";
  mensaje(S.pausa?"⏸ Pausa":"");
- if(S.pausa){pararEscucha(false);pararVoz();estadoMic("🎤 Pausa","apagado")}
+ if(S.pausa){micPendiente=false;pararVoz();estadoMic("🎤 Pausa (micrófono abierto)","apagado")}
  clearTimeout(smithTimer);pintar();
  if(!S.pausa)anunciarPregunta("")});
 $("btnVoz").addEventListener("click",function(){
@@ -595,13 +616,12 @@ $("btnVoz").addEventListener("click",function(){
  else if(S&&!S.fin&&!S.pausa&&!(S.smithSolo&&S.turno===1)){desbloquearVoz();anunciarPregunta("")}});
 $("btnMic").addEventListener("click",function(){
  micActivo=!micActivo;actualizarBotonMic();
- if(!micActivo){pararEscucha(false);estadoMic("🎤 Micrófono apagado: escribe tu respuesta","apagado")}
- else{micDenegado=false;avisoMic("");
-  if(esTurnoHumano()&&!vozHablando&&!vozCola.length){micPendiente=true;intentarEscuchar()}
-  else if(esTurnoHumano()){micPendiente=true;estadoMic("🎤 Escuchando… di tu respuesta o pasapalabra","escuchando")}}});
+ if(!micActivo){detenerMicrofono();estadoMic("🎤 Micrófono apagado: escribe tu respuesta","apagado")}
+ else{micDenegado=false;avisoMic("");iniciarMicrofono();
+  if(esTurnoHumano()){micPendiente=true;intentarEscuchar()}}});
 window.__rosco={get S(){return S},ROSCOS:ROSCOS,LETRAS:LETRAS,normalizar:normalizar,
  responder:responder,pasapalabra:pasapalabra,empezar:empezar,
- get micEscuchando(){return micEscuchando},get micQuiere(){return micQuiere}};
+ get micEscuchando(){return micEscuchando},get micQuiere(){return micQuiere},get micSesion(){return micSesion}};
 </script>
 </body>
 </html>
